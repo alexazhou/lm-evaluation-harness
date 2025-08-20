@@ -1,4 +1,5 @@
 import evaluate as hf_evaluate
+import json
 
 
 try:
@@ -37,3 +38,28 @@ def build_predictions_instruct(
         ]
         for resp, doc in zip(resps, docs)
     ]
+
+
+def extract_code_from_json(samples: list[str]) -> list[str]:
+    """
+    Parses a list of strings, expecting each to be a JSON object.
+    Extracts the value associated with the "code" key.
+    """
+    extracted_code = []
+    for sample in samples:
+        try:
+            # Find the JSON object within the string
+            start_index = sample.find('{')
+            end_index = sample.rfind('}')
+            if start_index != -1 and end_index != -1:
+                json_str = sample[start_index : end_index + 1]
+                data = json.loads(json_str)
+                code = data.get("code", "")
+                extracted_code.append(code)
+            else:
+                # If no JSON object is found, append an empty string
+                extracted_code.append("")
+        except (json.JSONDecodeError, TypeError):
+            # If parsing fails, append an empty string to indicate failure
+            extracted_code.append("")
+    return extracted_code

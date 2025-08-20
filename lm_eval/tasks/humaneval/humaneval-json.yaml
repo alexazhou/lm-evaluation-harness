@@ -1,0 +1,21 @@
+# 继承 humaneval.yaml 的所有设置 (数据集, 指标等)
+include: humaneval.yaml
+
+# 为我们的新任务设置一个唯一的名称
+task: humaneval-json
+
+# 覆盖 doc_to_text 来改变模型的输入提示 (Prompt)
+# 这个新的提示明确要求模型以 JSON 格式返回代码
+doc_to_text: "You are an expert Python programmer. Please complete the following Python function. Your response must be a JSON object with a single key, \"code\", which contains the completed function code as a string.\n\nFunction to complete:\n```python\n{{prompt}}```\n\nYour JSON response:"
+
+# 覆盖 filter_list 来处理 JSON 输出
+# 我们需要先从 JSON 中提取代码，然后再进行评估
+filter_list:
+  - name: "create_test"
+    filter:
+      # 新增步骤 1: 从模型的 JSON 输出中提取代码
+      - function: "custom"
+        filter_fn: !function utils.extract_code_from_json
+      # 保留原始步骤 2: 使用提取出的代码构建并运行测试
+      - function: "custom"
+        filter_fn: !function utils.build_predictions
