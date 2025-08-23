@@ -40,6 +40,40 @@ def build_predictions_instruct(
     ]
 
 
+
+def json_ng_to_json(r:str) -> str:
+    ## pass
+    r_list:list[str] = r.split("🚪")
+    for idx in range(len(r_list)):
+        if idx % 2 != 0: # 只处理两个 🚪 🚪中间的
+            org_comp = r_list[idx]
+            processed_comp = json.dumps(org_comp)[1:-1]
+
+            r_list[idx] = processed_comp
+
+    return "🚪".join(r_list)
+
+
+def build_json_ng_to_json(resps: list[list[str]], docs: list[dict]) -> list[list[str]]:
+    all_predictions = []
+
+    # Iterate over each response list and its corresponding document.
+    # The `doc` is not used, but `zip` ensures we only process as many responses
+    # as there are documents.
+    for resp, doc in zip(resps, docs):
+        single_doc_predictions = []
+        for r in resp:
+            processed_r = json_ng_to_json(r)
+
+            print(f"✨{r}\n------\n{processed_r}\n-----")
+            single_doc_predictions.append(processed_r)
+
+        # Add the list of processed predictions to our final list.
+        all_predictions.append(single_doc_predictions)
+
+    return all_predictions
+
+
 def remove_quote(r:str) -> str:
     # If `r` contains text in ```...``` format, extract the content.
 

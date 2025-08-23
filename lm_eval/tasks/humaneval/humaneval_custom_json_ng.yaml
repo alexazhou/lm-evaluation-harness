@@ -1,0 +1,82 @@
+# 继承 humaneval.yaml 的所有设置 (数据集, 指标等)
+include: humaneval.yaml
+
+# 为我们的新任务设置一个唯一的名称
+task: humaneval_custom_json_ng
+
+#覆盖掉原有的停止生成 （unti） 配置
+generation_kwargs:
+  until:
+    - "no_need_stop"
+
+
+
+# 覆盖 doc_to_text 来改变模型的输入提示 (Prompt)
+# 这个新的提示明确要求模型以 JSON 格式返回代码
+doc_to_text: |
+  "你是一个 Python 专家， 请按要求实现 Python 方法.
+
+  要求:
+  1. 下面将提供一个空的方法。方法内包含注释，说明了方法的需要实现的功能
+  2. 请在实现以下空的方法
+  3. 把生成的完整代码（包含 import 语句和方法代码），通过 json-ng （json 的改进版）格式进行输出
+  
+  
+  ```
+  {{prompt}}
+  ```
+  
+  ## json-ng 格式说明
+  
+  json-ng 是一种新的 json 改进格式，类似于 json ，但是避免了 json 中的 value 包含换行引号等特殊字符时，需要转义的问题
+  
+  json-ng 其他地方和 json 都一样，区别在于用 `🚪` 代替了 `"`，示例如下
+  
+  ```json
+  {
+    "key1":"value1",
+    "key2":"text line1\ntext line2\n",
+    "key3":"user say \"hello\" "
+  }
+  ```
+  
+  ```json-ng
+  {
+    🚪key1🚪:🚪value1🚪 ,
+    🚪key2🚪:🚪text line1
+    text line2
+    🚪,
+    🚪key3🚪:🚪user say "hello" 🚪 
+  }
+  ```
+  
+  可以注意到 使用 json-ng 格式之后，存储值的换行和引号，都可以保持原样，使得输出变简单
+  
+  
+  输出格式如下:
+  ```
+  {
+      🚪code🚪:🚪...完整 python 代码...🚪
+  }
+  
+  ```
+
+
+
+
+# 覆盖 filter_list 来处理 JSON 输出
+# 我们需要先从 JSON 中提取代码，然后再进行评估
+filter_list:
+  - name: "create_test"
+    filter:
+      # 首先将 JSON-ng 转为 json 格式
+      - function: "custom"
+      - filter_fn: !function utils.build_json_ng_to_json
+
+      # 然后从 JSON 中提取代码
+      - function: "custom"
+        filter_fn: !function utils.extract_code_from_json
+
+      # 使用提取出的代码构建并运行测试
+      - function: "custom"
+        filter_fn: !function utils.build_predictions_full
