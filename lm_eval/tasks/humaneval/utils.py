@@ -51,7 +51,7 @@ def json_ng_to_json(r:str) -> str:
 
             r_list[idx] = processed_comp
 
-    return "🚪".join(r_list)
+    return '"'.join(r_list)
 
 
 def build_json_ng_to_json(resps: list[list[str]], docs: list[dict]) -> list[list[str]]:
