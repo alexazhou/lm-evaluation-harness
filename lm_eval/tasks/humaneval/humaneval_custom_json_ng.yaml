@@ -71,12 +71,10 @@ filter_list:
     filter:
       # 首先将 JSON-ng 转为 json 格式
       - function: "custom"
-      - filter_fn: !function utils.build_json_ng_to_json
-
+        filter_fn: !function utils.build_json_ng_to_json
       # 然后从 JSON 中提取代码
       - function: "custom"
         filter_fn: !function utils.extract_code_from_json
-
       # 使用提取出的代码构建并运行测试
       - function: "custom"
         filter_fn: !function utils.build_predictions_full
