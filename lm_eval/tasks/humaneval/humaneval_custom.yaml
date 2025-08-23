@@ -9,11 +9,38 @@ task: humaneval_custom
 
 #覆盖掉原有的停止生成 （unti） 配置
 generation_kwargs:
+  until:
+    - "no_need_stop"
 
 
 # 最后，我们只覆盖我们想改变的部分，也就是 doc_to_text (Prompt 模板)。
 # 其他所有东西，包括复杂的 pass@k 评测逻辑，都会从原始的 humaneval 任务中继承。
 doc_to_text: |
-  You are an expert Python programmer. You will be given a function signature and its docstring. Your task is to complete the function body. Do not provide any explanations or markdown formatting. Only output the code for the function body.
+  你是一个 Python 专家， 请按要求实现 Python 方法.
 
+  要求:
+  1. 下面将提供一个空的方法。方法内包含注释，说明了方法的需要实现的功能
+  2. 请在给出的代码的基础上进行补充，不要修改给出的代码
+  3. 输出完整的代码
+  
+  
+  ```
   {{prompt}}
+  ```
+  
+  输出格式如下:
+  
+  ```
+  ...完整 python 代码...
+  
+  ```
+  
+  
+filter_list:
+- name: "create_test"
+  filter:
+    - function: "custom"
+      filter_fn: !function utils.build_predictions_full
+  
+
+

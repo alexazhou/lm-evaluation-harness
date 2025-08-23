@@ -4,9 +4,35 @@ include: humaneval.yaml
 # 为我们的新任务设置一个唯一的名称
 task: humaneval_custom_json
 
+#覆盖掉原有的停止生成 （unti） 配置
+generation_kwargs:
+  until:
+    - "no_need_stop"
+
+
+
 # 覆盖 doc_to_text 来改变模型的输入提示 (Prompt)
 # 这个新的提示明确要求模型以 JSON 格式返回代码
-doc_to_text: "You are an expert Python programmer. Please complete the following Python function. Your response must be a JSON object with a single key, \"code\", which contains the completed function code as a string.\n\nFunction to complete:\n```python\n{{prompt}}```\n\nYour JSON response:"
+doc_to_text: |
+  "你是一个 Python 专家， 请按要求实现 Python 方法.
+
+  要求:
+  1. 下面将提供一个空的方法。方法内包含注释，说明了方法的需要实现的功能
+  2. 请在实现以下空的方法
+  3. 把生成的完整代码（包含 import 语句和方法代码），通过 json 格式进行输出
+  
+  
+  ```
+  {{prompt}}
+  ```
+  
+  输出格式如下:
+  ```
+  {
+      "code":"...完整 python 代码..."
+  }
+  
+  ```
 
 # 覆盖 filter_list 来处理 JSON 输出
 # 我们需要先从 JSON 中提取代码，然后再进行评估

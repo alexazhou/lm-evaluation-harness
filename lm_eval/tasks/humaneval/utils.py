@@ -40,26 +40,84 @@ def build_predictions_instruct(
     ]
 
 
-def extract_code_from_json(samples: list[str]) -> list[str]:
+def build_predictions_full(resps: list[list[str]], docs: list[dict]) -> list[list[str]]:
+    all_predictions = []
+
+    # Iterate over each response list and its corresponding document.
+    # The `doc` is not used, but `zip` ensures we only process as many responses
+    # as there are documents.
+    for resp, doc in zip(resps, docs):
+        single_doc_predictions = []
+        for r in resp:
+            processed_r = r
+            # If `r` contains text in ```...``` format, extract the content.
+            parts = r.split("```")
+            if len(parts) >= 3:
+                content = parts[1]
+                # If the first line of the content is a language identifier (e.g., "python"),
+                # remove it from the extracted content.
+                if '\n' in content:
+                    first_line, rest = content.split('\n', 1)
+                    # Check if the first line is a simple, single-word identifier.
+                    if first_line == "" or first_line.lower() in ("python", "json", "code"):
+                        processed_r = rest
+                    else:
+                        processed_r = content
+
+            print(f"🐶{r}\n------\n{processed_r}\n-----")
+            single_doc_predictions.append(processed_r)
+
+        # Add the list of processed predictions to our final list.
+        all_predictions.append(single_doc_predictions)
+
+
+    return all_predictions
+
+
+def extract_code_from_json(resps: list[list[str]], docs: list[dict] = None) -> list[list[str]]:
     """
-    Parses a list of strings, expecting each to be a JSON object.
-    Extracts the value associated with the "code" key.
+    Parses a list of lists of strings, expecting each string to contain a JSON object.
+    Extracts the value associated with the "code" key from the JSON.
+    The `docs` argument is unused but required to match the filter signature.
     """
-    extracted_code = []
-    for sample in samples:
+    
+    def _parse_and_extract(text: str) -> str:
+        """Helper function to robustly parse a single string."""
         try:
-            # Find the JSON object within the string
-            start_index = sample.find('{')
-            end_index = sample.rfind('}')
-            if start_index != -1 and end_index != -1:
-                json_str = sample[start_index : end_index + 1]
-                data = json.loads(json_str)
-                code = data.get("code", "")
-                extracted_code.append(code)
-            else:
-                # If no JSON object is found, append an empty string
-                extracted_code.append("")
+            # Find the first '{' and last '}' to isolate the JSON object
+            start_index = text.find('{')
+            end_index = text.rfind('}')
+            if start_index == -1 or end_index == -1:
+                return "" # No JSON object found
+
+            json_str = text[start_index : end_index + 1]
+            data = json.loads(json_str)
+            
+            # Return the value of the "code" key, or "" if not found.
+            return data.get("code", "")
         except (json.JSONDecodeError, TypeError):
-            # If parsing fails, append an empty string to indicate failure
-            extracted_code.append("")
-    return extracted_code
+            # If JSON is malformed or not a dictionary, fail gracefully.
+            return ""
+
+    # This will be the final list of lists that we return.
+    all_extracted_codes = []
+
+    # The outer loop iterates through each document's list of responses.
+    # 'resp' is a list of strings, e.g., ["response1_for_doc1", "response2_for_doc1"]
+    for resp in resps:
+        
+        # Create a new list to hold the processed codes for the current document.
+        single_doc_extracted_codes = []
+        
+        # The inner loop iterates through each individual response string 'r'.
+        for r in resp:
+            # Call the helper function to parse the string and get the code.
+            extracted_code = _parse_and_extract(r)
+            
+            # Add the extracted code to our list for this document.
+            single_doc_extracted_codes.append(extracted_code)
+            
+        # Add the list of extracted codes for this document to our main list.
+        all_extracted_codes.append(single_doc_extracted_codes)
+        
+    return all_extracted_codes
