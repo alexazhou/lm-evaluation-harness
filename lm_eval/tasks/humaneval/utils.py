@@ -40,6 +40,27 @@ def build_predictions_instruct(
     ]
 
 
+def remove_quote(r:str) -> str:
+    # If `r` contains text in ```...``` format, extract the content.
+
+    parts = r.split("```")
+    if len(parts) >= 3:
+        content = parts[1]
+        # If the first line of the content is a language identifier (e.g., "python"),
+        # remove it from the extracted content.
+        if '\n' in content:
+            first_line, rest = content.split('\n', 1)
+            # Check if the first line is a simple, single-word identifier.
+            if first_line == "" or first_line.lower() in ("python", "json", "code"):
+                processed_r = rest
+            else:
+                processed_r = content
+
+            return processed_r
+
+    return r
+
+
 def build_predictions_full(resps: list[list[str]], docs: list[dict]) -> list[list[str]]:
     all_predictions = []
 
@@ -49,20 +70,7 @@ def build_predictions_full(resps: list[list[str]], docs: list[dict]) -> list[lis
     for resp, doc in zip(resps, docs):
         single_doc_predictions = []
         for r in resp:
-            processed_r = r
-            # If `r` contains text in ```...``` format, extract the content.
-            parts = r.split("```")
-            if len(parts) >= 3:
-                content = parts[1]
-                # If the first line of the content is a language identifier (e.g., "python"),
-                # remove it from the extracted content.
-                if '\n' in content:
-                    first_line, rest = content.split('\n', 1)
-                    # Check if the first line is a simple, single-word identifier.
-                    if first_line == "" or first_line.lower() in ("python", "json", "code"):
-                        processed_r = rest
-                    else:
-                        processed_r = content
+            processed_r = remove_quote(r)
 
             print(f"🐶{r}\n------\n{processed_r}\n-----")
             single_doc_predictions.append(processed_r)
@@ -88,6 +96,7 @@ def extract_code_from_json(resps: list[list[str]], docs: list[dict] = None) -> l
             start_index = text.find('{')
             end_index = text.rfind('}')
             if start_index == -1 or end_index == -1:
+                print("❌json parse failed")
                 return "" # No JSON object found
 
             json_str = text[start_index : end_index + 1]
@@ -97,6 +106,7 @@ def extract_code_from_json(resps: list[list[str]], docs: list[dict] = None) -> l
             return data.get("code", "")
         except (json.JSONDecodeError, TypeError):
             # If JSON is malformed or not a dictionary, fail gracefully.
+            print("❌json parse failed")
             return ""
 
     # This will be the final list of lists that we return.
@@ -111,12 +121,17 @@ def extract_code_from_json(resps: list[list[str]], docs: list[dict] = None) -> l
         
         # The inner loop iterates through each individual response string 'r'.
         for r in resp:
+            processed_r = remove_quote(r)
+
             # Call the helper function to parse the string and get the code.
-            extracted_code = _parse_and_extract(r)
+            extracted_code = _parse_and_extract(processed_r)
             
             # Add the extracted code to our list for this document.
             single_doc_extracted_codes.append(extracted_code)
-            
+
+            print(f"🐒{r}\n------\n{extracted_code}\n-----")
+
+
         # Add the list of extracted codes for this document to our main list.
         all_extracted_codes.append(single_doc_extracted_codes)
         
