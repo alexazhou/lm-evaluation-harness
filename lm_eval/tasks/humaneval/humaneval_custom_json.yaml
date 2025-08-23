@@ -44,4 +44,4 @@ filter_list:
         filter_fn: !function utils.extract_code_from_json
       # 保留原始步骤 2: 使用提取出的代码构建并运行测试
       - function: "custom"
-        filter_fn: !function utils.build_predictions
+        filter_fn: !function utils.build_predictions_full
