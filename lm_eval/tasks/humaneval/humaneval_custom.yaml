@@ -1,0 +1,19 @@
+# 这个 'include' 语句是关键。它告诉 lm-eval:
+# "首先加载内置的 'humaneval' 任务的所有配置和 Python 逻辑。"
+
+include: humaneval.yaml
+
+# 现在，我们定义我们的新任务。
+task: humaneval_custom
+
+
+#覆盖掉原有的停止生成 （unti） 配置
+generation_kwargs:
+
+
+# 最后，我们只覆盖我们想改变的部分，也就是 doc_to_text (Prompt 模板)。
+# 其他所有东西，包括复杂的 pass@k 评测逻辑，都会从原始的 humaneval 任务中继承。
+doc_to_text: |
+  You are an expert Python programmer. You will be given a function signature and its docstring. Your task is to complete the function body. Do not provide any explanations or markdown formatting. Only output the code for the function body.
+
+  {{prompt}}

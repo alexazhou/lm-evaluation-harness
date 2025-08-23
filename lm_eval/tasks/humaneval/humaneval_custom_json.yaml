@@ -2,7 +2,7 @@
 include: humaneval.yaml
 
 # 为我们的新任务设置一个唯一的名称
-task: humaneval-json
+task: humaneval_custom_json
 
 # 覆盖 doc_to_text 来改变模型的输入提示 (Prompt)
 # 这个新的提示明确要求模型以 JSON 格式返回代码
