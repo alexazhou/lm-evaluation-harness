@@ -14,7 +14,7 @@ generation_kwargs:
 # 覆盖 doc_to_text 来改变模型的输入提示 (Prompt)
 # 这个新的提示明确要求模型以 JSON 格式返回代码
 doc_to_text: |
-  "你是一个 Python 专家， 请按要求实现 Python 方法.
+  你是一个 Python 专家， 请按要求实现 Python 方法.
 
   要求:
   1. 下面将提供一个空的方法。方法内包含注释，说明了方法的需要实现的功能
